@@ -16,9 +16,9 @@
 // Stores: MemoryFeatureStore (one process), DatabaseFeatureStore (grav-db),
 // CacheFeatureStore (any grav-cache store: Redis, files, a database, ...).
 import "std"
-import "grav-db"
-import "grav-cache"
-import "apogee-http"
+import { Connection, Pool } from "grav-db"
+import { CacheStore } from "grav-cache"
+import { Middleware, Request, Response } from "apogee-http"
 import "migration.grav"
 use db.*
 use cache.*

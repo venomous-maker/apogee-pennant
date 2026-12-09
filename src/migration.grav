@@ -1,8 +1,8 @@
 // migration.grav — the features table (name, scope, value, updated_at), as a
 // migration for `migrate`; DatabaseFeatureStore.createTable() makes the same.
 import "std"
-import "grav-db"
-import "grav-orbit"
+import { Connection } from "grav-db"
+import { Blueprint, Migration, Schema } from "grav-orbit"
 use db.*
 use orbit.*
 

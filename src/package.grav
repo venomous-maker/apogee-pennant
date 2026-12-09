@@ -2,11 +2,11 @@
 // features.store is database (the features table: CreateFeaturesTable), cache
 // or memory; the feature: middleware.
 import "std"
-import "apogee-config"
-import "apogee-package"
-import "apogee-http"
-import "apogee-routing"
-import "grav-cache"
+import { Config, Env } from "apogee-config"
+import { ApogeePackage, PackageContext } from "apogee-package"
+import { Middleware } from "apogee-http"
+import { Router } from "apogee-routing"
+import { CacheRepository } from "grav-cache"
 import "pennant.grav"
 import "migration.grav"
 use cache.*
