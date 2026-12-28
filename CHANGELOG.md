@@ -6,6 +6,13 @@ compiler versions it builds with.
 
 ## Unreleased
 
+Needs grav 1.24.0 or later.
+
+- `values`, `allAreActive`, `someAreActive` and `allAreInactive` take the features written
+  out: `allAreActive("search", "checkout")`. An array still works.
+- **Fixed: `CacheFeatureStore` kept its lock when the cache failed** (Redis away for a
+  moment), and every later change of a feature waited for ever.
+
 ## 0.2.4 (2026-12-15)
 
 - Dependencies moved to their new releases: apogee-package 0.1.4.
