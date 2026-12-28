@@ -55,6 +55,9 @@ fn exercise(store: FeatureStore) {
     assert(f.forScope(ada).active("new-checkout"))            // decided again
     assertEq(Calls.n, 3)
     assert(f.forScope(ada).allAreActive(["new-checkout", "button-color"]))
+    assert(f.forScope(ada).allAreActive("new-checkout", "button-color") && !f.forScope(ada).allAreActive("new-checkout", "nope"))
+    assert(f.forScope(ada).someAreActive("nope", "button-color") && f.forScope(ada).allAreInactive("nope", "neither"))
+    assertEq(f.forScope(ada).values("button-color", "nope").size(), 2)
     assert(f.forScope(new User(3, false)).someAreActive(["new-checkout", "button-color"]))
     f.deactivateForEveryone("new-checkout")
     assert(f.forScope(ada).inactive("new-checkout") && f.forScope(bo).inactive("new-checkout"))
@@ -88,6 +91,30 @@ test "the database store (SQLite)" {
 }
 
 test "a cache store (any grav-cache store)" { exercise(new CacheFeatureStore(new MemoryCacheStore())) }
+
+// A cache whose writes fail while it is down.
+class DownCacheStore extends MemoryCacheStore {
+    public down: bool = false
+    constructor() { super() }
+    fn put(key: string, value: string, ttlSeconds: long) {
+        if (self.down) { throw new StateError("the cache is down") }
+        super.put(key, value, ttlSeconds)
+    }
+}
+
+test "a cache store after a failure: the next change works, it does not wait for ever" {
+    let cache = new DownCacheStore()
+    let store = new CacheFeatureStore(cache)
+    cache.down = true
+    let failed = 0
+    try { store.set("search", "1", "true") } catch (e: StateError) { failed += 1 }
+    try { store.purge("search") } catch (e: StateError) { failed += 1 }
+    assertEq(failed, 2)
+    cache.down = false
+    let t = Thread.spawn(fn() { store.set("search", "1", "true"); store.setForAll("search", "false"); store.delete("search", "2") })
+    assertEq(t.joinResult(), "")
+    assertEq(store.get("search", "1"), "false")
+}
 
 test "rollouts are stable, and split close to the share asked for" {
     let on = 0
