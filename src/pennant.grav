@@ -193,40 +193,44 @@ namespace apogee {
         }
         fn set(feature: string, scope: string, valueJson: string) {
             self.lock.lock();
-            self.store.forever(self.key(feature, scope), valueJson);
-            let s = self.scopes(feature);
-            if (!s.contains(scope)) {
-                s.push(scope)
-                self.saveScopes(feature, s)
-            }
-            self.lock.unlock();
+            try {
+                self.store.forever(self.key(feature, scope), valueJson);
+                let s = self.scopes(feature);
+                if (!s.contains(scope)) {
+                    s.push(scope)
+                    self.saveScopes(feature, s)
+                }
+            } finally { self.lock.unlock(); }
         }
         fn setForAll(feature: string, valueJson: string) {
             self.lock.lock();
-            for (s in self.scopes(feature)) { self.store.forever(self.key(feature, s), valueJson); }
-            self.lock.unlock();
+            try {
+                for (s in self.scopes(feature)) { self.store.forever(self.key(feature, s), valueJson); }
+            } finally { self.lock.unlock(); }
         }
         fn delete(feature: string, scope: string) {
             self.lock.lock();
-            self.store.forget(self.key(feature, scope));
-            let s = self.scopes(feature);
-            let i = s.indexOf(scope);
-            if (i >= 0) {
-                s.removeAt(i)
-                self.saveScopes(feature, s)
-            }
-            self.lock.unlock();
+            try {
+                self.store.forget(self.key(feature, scope));
+                let s = self.scopes(feature);
+                let i = s.indexOf(scope);
+                if (i >= 0) {
+                    s.removeAt(i)
+                    self.saveScopes(feature, s)
+                }
+            } finally { self.lock.unlock(); }
         }
         fn purge(feature: string) {
             self.lock.lock();
-            let names = feature == "" ? self.features() : [feature] as Array<string>;
-            for (f in names) {
-                for (s in self.scopes(f)) { self.store.forget(self.key(f, s)); }
-                self.store.forget(self.prefix + "scopes|" + f);
-            }
-            let rest = self.features().filter(fn(f: string) => !names.contains(f));
-            self.saveFeatures(rest);
-            self.lock.unlock();
+            try {
+                let names = feature == "" ? self.features() : [feature] as Array<string>;
+                for (f in names) {
+                    for (s in self.scopes(f)) { self.store.forget(self.key(f, s)); }
+                    self.store.forget(self.prefix + "scopes|" + f);
+                }
+                let rest = self.features().filter(fn(f: string) => !names.contains(f));
+                self.saveFeatures(rest);
+            } finally { self.lock.unlock(); }
         }
         fn stored() -> Array<string> {
             let out = self.features();
@@ -256,6 +260,8 @@ namespace apogee {
 
     // The flags of one scope.
     class ScopedFeatures {
+        // (a variadic parameter is only lent: the names in an array)
+        private static fn featureList(...features: string) -> Array<string> { let out = new Array<string>(); for (f in features) { out.push(f); } return out; }
         private manager: Features
         private scope: any
         private key: string
@@ -276,18 +282,22 @@ namespace apogee {
         fn inactive(feature: string) -> bool {
             return !self.active(feature);
         }
+        fn allAreActive(...features: string) -> bool { return self.allAreActive(ScopedFeatures.featureList(...features)); }
         fn allAreActive(features: Array<string>) -> bool {
             for (f in features) { if (!self.active(f)) { return false; } }
             return true;
         }
+        fn someAreActive(...features: string) -> bool { return self.someAreActive(ScopedFeatures.featureList(...features)); }
         fn someAreActive(features: Array<string>) -> bool {
             for (f in features) { if (self.active(f)) { return true; } }
             return false;
         }
+        fn allAreInactive(...features: string) -> bool { return self.allAreInactive(ScopedFeatures.featureList(...features)); }
         fn allAreInactive(features: Array<string>) -> bool {
             return !self.someAreActive(features);
         }
         // Each feature's value.
+        fn values(...features: string) -> HashMap<string, any> { return self.values(ScopedFeatures.featureList(...features)); }
         fn values(features: Array<string>) -> HashMap<string, any> {
             let out = new HashMap<string, any>();
             for (f in features) { out.put(f, self.value(f)); }
