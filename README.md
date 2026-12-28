@@ -38,8 +38,8 @@ Your own configuration wins over these defaults.
 ## Checking
 
 `Feature.for(scope)` gives a scope's flags: `active(f)`, `inactive(f)`,
-`value(f)` (true/false, or a value such as a variant), `values([...])`,
-`allAreActive([...])`, `someAreActive([...])`, `allAreInactive([...])`,
+`value(f)` (true/false, or a value such as a variant), `values(f, g)`,
+`allAreActive(f, g)`, `someAreActive(f, g)`, `allAreInactive(f, g)` (each also takes an array),
 `when(f, onActive, onInactive)`. `Feature.active(f)` and `Feature.value(f)`
 are for everyone (the null scope). A feature with no definition is off.
 
